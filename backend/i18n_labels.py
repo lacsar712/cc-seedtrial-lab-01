@@ -91,8 +91,17 @@ def decorate_dus_item(row: dict) -> dict:
 
 
 def decorate_cert_item(row: dict) -> dict:
+    """证书行口径：正式证须带已封存 DUS，否则账实错位（不得显绿）。"""
     out = dict(row)
     out["kind_label"] = label_cert_kind(row.get("cert_kind", ""))
+    dus_status = row.get("dus_status")
+    if row.get("cert_kind") == "formal":
+        ledger_ok = dus_status == "sealed"
+    else:
+        ledger_ok = True
+    out["ledger_ok"] = ledger_ok
+    out["ledger_label"] = "账实相符" if ledger_ok else "封存错位"
+    out["dus_status_label"] = label_dus_status(dus_status) if dus_status else "无DUS"
     return out
 
 

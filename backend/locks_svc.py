@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from auth import AuthHeader, require_dispatcher, require_user
-from db import connect, now_iso, write_audit
+from db import connect, immediate_txn, now_iso, write_audit
 
 router = APIRouter(tags=["locks"])
 
@@ -27,24 +27,27 @@ def list_locks(authorization: AuthHeader):
 
 @router.post("/api/locks/acquire")
 def acquire(body: LockIn, authorization: AuthHeader):
+    """获取锁：占位核验与落锁捆进同一事务，杜绝双成；争用痕随事务落库。"""
     user = require_dispatcher(authorization)
-    with connect() as conn:
+    contended = False
+    with immediate_txn() as conn:
         busy = conn.execute(
             "SELECT holder FROM row_locks WHERE lock_key=?", (body.lock_key,)
         ).fetchone()
         if busy and busy["holder"] != user:
             write_audit(conn, user, "争用失败", body.lock_key, {"holder": busy["holder"]})
-            conn.commit()
-            raise HTTPException(409, "资源已被占用")
-        conn.execute(
-            """INSERT INTO row_locks(lock_key,holder,acquired_at,ttl_seconds)
-               VALUES (?,?,?,?)
-               ON CONFLICT(lock_key) DO UPDATE SET holder=excluded.holder,
-                 acquired_at=excluded.acquired_at, ttl_seconds=excluded.ttl_seconds""",
-            (body.lock_key, user, now_iso(), body.ttl_seconds),
-        )
-        write_audit(conn, user, "获取锁", body.lock_key, {})
-        conn.commit()
+            contended = True
+        else:
+            conn.execute(
+                """INSERT INTO row_locks(lock_key,holder,acquired_at,ttl_seconds)
+                   VALUES (?,?,?,?)
+                   ON CONFLICT(lock_key) DO UPDATE SET holder=excluded.holder,
+                     acquired_at=excluded.acquired_at, ttl_seconds=excluded.ttl_seconds""",
+                (body.lock_key, user, now_iso(), body.ttl_seconds),
+            )
+            write_audit(conn, user, "获取锁", body.lock_key, {})
+    if contended:
+        raise HTTPException(409, "资源已被占用")
     return {"lock_key": body.lock_key, "holder": user}
 
 

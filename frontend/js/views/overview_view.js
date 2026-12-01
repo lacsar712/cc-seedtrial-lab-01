@@ -8,6 +8,7 @@ export const overviewView = `
     <div class="card"><div class="k">DUS已封</div><div class="v">{{ overview.dus_sealed }}</div></div>
     <div class="card"><div class="k">正式证</div><div class="v">{{ overview.certs_formal }}</div></div>
     <div class="card"><div class="k">草案证</div><div class="v">{{ overview.certs_draft }}</div></div>
+    <div class="card"><div class="k">证封错位</div><div class="v">{{ overview.certs_ledger_mismatch }}</div></div>
   </div>
   <div class="panel">
     <h3>当前试验季看板</h3>

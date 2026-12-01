@@ -28,10 +28,45 @@ def sha_password(pw: str) -> str:
 
 def connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
+
+
+class immediate_txn:
+    """同事务落库：BEGIN IMMEDIATE 串行写者，校验与写入捆进同一事务。
+
+    不齐套时整笔 ROLLBACK，正式区一行都不增；拒写痕迹由
+    write_refusal_trace 另起短事务留档，保证可复核。
+    """
+
+    def __init__(self) -> None:
+        self.conn = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys=ON")
+        self.conn.isolation_level = None
+
+    def __enter__(self) -> sqlite3.Connection:
+        self.conn.execute("BEGIN IMMEDIATE")
+        return self.conn
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        try:
+            if exc_type is None:
+                self.conn.execute("COMMIT")
+            else:
+                self.conn.execute("ROLLBACK")
+        finally:
+            self.conn.close()
+        return False
+
+
+def write_refusal_trace(actor: str, action: str, target: str, payload: dict | None = None) -> None:
+    """拒写/争用留痕：独立于业务事务落审计，整笔回滚也丢不了痕迹。"""
+    with connect() as conn:
+        write_audit(conn, actor, action, target, payload or {})
+        conn.commit()
 
 
 SCHEMA = """

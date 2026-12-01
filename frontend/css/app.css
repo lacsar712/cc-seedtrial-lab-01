@@ -73,6 +73,7 @@ input, select, textarea { background: var(--bg1); border: 1px solid var(--line);
 .stat-row .chip b { color: var(--accent); }
 tr.formal td { background: rgba(111,191,115,.06); }
 tr.draft td { background: rgba(196,163,90,.05); }
+tr.ledger-bad td { background: rgba(212,106,106,.10); }
 .empty { padding: 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; }
 .split-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; margin-top: .6rem; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; }

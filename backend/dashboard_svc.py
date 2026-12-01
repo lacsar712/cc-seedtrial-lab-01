@@ -34,6 +34,11 @@ def overview(authorization: AuthHeader):
         draft = conn.execute(
             "SELECT COUNT(*) c FROM certificates WHERE cert_kind='draft'"
         ).fetchone()["c"]
+        mismatch = conn.execute(
+            """SELECT COUNT(*) c FROM certificates c
+               LEFT JOIN dus_reviews d ON d.id=c.dus_id
+               WHERE c.cert_kind='formal' AND (d.id IS NULL OR d.status!='sealed')"""
+        ).fetchone()["c"]
     return {
         "seasons": seasons,
         "plots": plots,
@@ -41,6 +46,7 @@ def overview(authorization: AuthHeader):
         "dus_sealed": sealed,
         "certs_formal": formal,
         "certs_draft": draft,
+        "certs_ledger_mismatch": mismatch,
     }
 
 

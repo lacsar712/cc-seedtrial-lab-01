@@ -23,7 +23,7 @@ export const dusView = `
     <p class="hint">审查中可改分；已封存应拒改。封存按钮只对审查中且三柱可读的行亮起。</p>
   </div>
   <table class="data-table stripe">
-    <thead><tr><th>季</th><th>品种</th><th>特异</th><th>一致</th><th>稳定</th><th>状态</th><th></th></tr></thead>
+    <thead><tr><th>季</th><th>品种</th><th>特异</th><th>一致</th><th>稳定</th><th>状态</th><th>封存戳</th><th>正式证号</th><th></th></tr></thead>
     <tbody>
       <tr v-for="d in dusList" :key="d.id">
         <td>{{ d.season_code }}</td><td>{{ d.variety_name }}</td>
@@ -32,6 +32,11 @@ export const dusView = `
           <span class="pill" :class="d.status==='sealed'?'ok':(d.status==='rejected'?'bad':'warn')">
             {{ d.status_label || (d.status==='sealed'?'已封存':(d.status==='rejected'?'未通过':'审查中')) }}
           </span>
+        </td>
+        <td class="muted">{{ d.sealed_at || '—' }}</td>
+        <td>
+          <span v-if="d.formal_cert_nos" class="pill" :class="d.status==='sealed'?'ok':'bad'">{{ d.formal_cert_nos }}</span>
+          <span v-else class="muted">—</span>
         </td>
         <td><button class="btn sm" v-if="canDispatch && d.status==='reviewing'" @click="sealDus(d.id)">封存</button></td>
       </tr>

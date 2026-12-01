@@ -54,6 +54,12 @@ createApp({
     const certForm = ref({ season_id: null, variety_id: null, conclusion: "予以审定通过" });
 
     const canDispatch = computed(() => user.value && (user.value.role === "dispatcher" || user.value.role === "admin"));
+    // 可发证态由 DUS 册同源计算：所选季+品种须已封存，未封存禁正式发证（不假绿）
+    const certSealOk = computed(() =>
+      dusList.value.some(
+        (d) => d.season_id === certForm.value.season_id && d.variety_id === certForm.value.variety_id && d.status === "sealed"
+      )
+    );
 
     function flashOk(m) { flash.value = m; flashErrFlag.value = false; setTimeout(() => flash.value = "", 3200); }
     function flashErr(e) { flash.value = e.message || String(e); flashErrFlag.value = true; setTimeout(() => flash.value = "", 4500); }
@@ -148,29 +154,12 @@ createApp({
         dusList.value = (await api.get("/api/dus")).items;
       } catch (e) { flashErr(e); }
     }
-    async function draftCert() {
-      try {
-        await api.post("/api/certificates/draft", certForm.value);
-        flashOk("草案已落");
-        certificates.value = (await api.get("/api/certificates")).items;
-      } catch (e) { flashErr(e); }
-    }
     async function postFormalCert() {
       try {
         await api.post("/api/certificates/post_formal", certForm.value);
         flashOk("正式证已发");
         certificates.value = (await api.get("/api/certificates")).items;
         overview.value = await api.get("/api/dashboard/overview");
-      } catch (e) { flashErr(e); }
-    }
-    async function promoteCert() {
-      try {
-        await api.post("/api/certificates/promote", {
-          season_id: certForm.value.season_id,
-          variety_id: certForm.value.variety_id,
-        });
-        flashOk("草案已升正");
-        certificates.value = (await api.get("/api/certificates")).items;
       } catch (e) { flashErr(e); }
     }
     async function acquireLock() {
@@ -254,13 +243,13 @@ createApp({
     });
 
     return {
-      TABS, authed, user, tab, flash, flashErrFlag, canDispatch,
+      TABS, authed, user, tab, flash, flashErrFlag, canDispatch, certSealOk,
       overview, seasons, varieties, plots, traits, phenotypes, dusList, certificates,
       locks, audits, history, seasonBoard, selectedSeason, molabInfo, weatherInfo, stubMsg,
       lockKey, compareVarietyId, compareResult, matrixRows, coverageRows, fieldbook, readyQueue,
       loginForm, seasonForm, phenoForm, dusForm, certForm,
       doLogin, logout, refreshAll, loadPlots, loadPheno, loadSeasonBoard, formatMap, formatMeans,
-      createSeason, closeSeason, savePheno, saveDus, sealDus, draftCert, postFormalCert, promoteCert,
+      createSeason, closeSeason, savePheno, saveDus, sealDus, postFormalCert,
       acquireLock, releaseLock, pingMolab, pingWeather, loadCompare, loadMatrix, loadFieldbook, loadReadyQueue,
     };
   },

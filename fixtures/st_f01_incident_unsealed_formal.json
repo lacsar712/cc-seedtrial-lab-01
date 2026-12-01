@@ -1,0 +1,22 @@
+{
+  "incident_id": "st_f01",
+  "title": "DUS未封存却落正式证CERT-试A",
+  "chain": "未封存DUS禁正式发证",
+  "season_code": "SQ-2025A",
+  "variety_code": "VN-RY-02",
+  "dus": {
+    "specificity": 0.91,
+    "uniformity": 0.9,
+    "stability": 0.88,
+    "status": "reviewing",
+    "sealed_at": null,
+    "sealed_by": null,
+    "notes": "事故件：三柱达标但审查停在审查中，封存戳为空"
+  },
+  "formal_cert": {
+    "cert_no": "CERT-试A",
+    "cert_kind": "formal",
+    "conclusion": "审定通过（事故件：未封存先落正式证）",
+    "created_by": "legacy_op"
+  }
+}
